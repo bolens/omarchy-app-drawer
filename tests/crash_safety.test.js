@@ -6,8 +6,10 @@ const runner = fs.readFileSync(path.join(root,"tests/run_qml_runtime.sh"),"utf8"
 const suite = fs.readFileSync(path.join(root,"tests/run_all.sh"),"utf8")
 assert.match(runner,/runtime_root=.*quickshell[\s\S]*\[\[ -w "\$runtime_root" \]\]/,
   "direct QML runs must reject inaccessible runtime directories before Qt aborts")
-assert.match(suite,/wayland-1[\s\S]*-w .*quickshell/,
-  "automatic QML runs must require Wayland and writable Quickshell runtime state")
+assert.doesNotMatch(suite,/wayland-1|WAYLAND_DISPLAY|verify-live --detect/,
+  "the suite must never auto-detect and attach to the host desktop")
+assert.match(suite,/qml_mode=\$\{OMABAR_QML_TESTS:-never\}[\s\S]*-w .*quickshell/,
+  "explicit session QML runs must still require writable Quickshell runtime state")
 assert.match(runner,/timeout 8/,
   "hung QML harnesses must be terminated within a bounded interval")
 assert.match(runner,/Binding loop\|Unable to assign\|Cannot assign/,
