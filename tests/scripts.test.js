@@ -61,7 +61,9 @@ try {
   const runner = fs.readFileSync(path.join(root,"tests/run_all.sh"),"utf8")
   assert.match(live, /--detect/,
     "live verification must expose a side-effect-free availability probe")
-  assert.match(runner, /scripts\/verify-live --detect/,
-    "auto mode must detect App Drawer IPC rather than any Quickshell process")
+  assert.doesNotMatch(runner, /scripts\/verify-live --detect/,
+    "live tests must be explicit; the suite never probes the running desktop")
+  assert.match(runner, /live_mode=\$\{OMABAR_LIVE_TESTS:-never\}/,
+    "live verification defaults off")
 } finally { fs.rmSync(temp,{recursive:true,force:true}) }
 console.log("App Drawer migration and deployment scripts passed")

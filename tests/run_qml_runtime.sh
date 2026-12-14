@@ -2,6 +2,16 @@
 set -euo pipefail
 plugin_dir=$(cd -- "$(dirname -- "$0")/.." && pwd)
 requested=("$@")
+quickshell_bin=${QUICKSHELL_BIN:-$(command -v quickshell || command -v qs)}
+shell_root=${OMARCHY_SHELL_ROOT:-${OMARCHY_PATH:+$OMARCHY_PATH/shell}}
+[[ -n $shell_root && -x "$quickshell_bin" && -d "$shell_root/Ui" && -d "$shell_root/Commons" ]] || {
+  printf 'QML runtime dependencies are unavailable.\n' >&2; exit 2;
+}
+runtime_root=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/quickshell
+[[ -w "$runtime_root" ]] || {
+  printf 'Quickshell runtime directory is not writable: %s\n' "$runtime_root" >&2
+  exit 2
+}
 runtime_dir=$(mktemp -d)
 active_harness=""
 # shellcheck disable=SC2317,SC2329 # Invoked by the signal and exit trap below.
@@ -12,16 +22,6 @@ cleanup_runtime() {
   rm -rf -- "$runtime_dir"
 }
 trap cleanup_runtime EXIT INT TERM
-quickshell_bin=${QUICKSHELL_BIN:-$(command -v quickshell || command -v qs)}
-shell_root=${OMARCHY_SHELL_ROOT:-/home/panda/.local/share/omarchy-overlay/shell}
-[[ -x "$quickshell_bin" && -d "$shell_root/Ui" && -d "$shell_root/Commons" ]] || {
-  printf 'QML runtime dependencies are unavailable.\n' >&2; exit 2;
-}
-runtime_root=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/quickshell
-[[ -w "$runtime_root" ]] || {
-  printf 'Quickshell runtime directory is not writable: %s\n' "$runtime_root" >&2
-  exit 2
-}
 
 leaked_runtime_processes() {
   "$quickshell_bin" list --all 2>/dev/null | awk -v root="$runtime_dir/" '

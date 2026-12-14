@@ -36,7 +36,7 @@ Record both model and QML runtime evidence when behavior crosses the engine boun
 bash tests/run_all.sh --portable
 ```
 
-Portable mode runs model and contract checks without desktop dependencies. The full `npm test` gate requires the documented Omarchy imports and Qt tools. Graphical, live IPC,
+Portable mode runs model and contract checks without desktop dependencies. The full `npm test` gate runs the pinned Woodpecker plugin pipeline in an isolated headless container (`scripts/test-headless`); it never attaches to the host desktop. Graphical, live IPC,
 stress, and screenshot checks require explicit scope and owned temporary roots. Never
 restart or terminate unrelated shell processes as part of static validation.
 

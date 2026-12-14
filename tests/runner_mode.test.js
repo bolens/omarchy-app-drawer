@@ -21,4 +21,13 @@ try {
 } finally {
   fs.rmSync(temporary, { recursive: true, force: true })
 }
+// Explicit session/live requests cannot run inside the headless container;
+// without prepared imports they must fail loudly instead of being dropped.
+for (const name of ["OMABAR_QML_TESTS", "OMABAR_LIVE_TESTS"]) {
+  const env = { ...process.env, [name]: "always" }
+  delete env.OMARCHY_SHELL_ROOT
+  const refused = spawnSync("bash", [runner], { encoding: "utf8", env })
+  assert.equal(refused.status, 2, `${name}=always must not silently delegate`)
+  assert.match(refused.stderr, /with-qml-imports\.sh/)
+}
 console.log("portable runner mode passed")

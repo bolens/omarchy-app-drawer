@@ -8,6 +8,25 @@ if [[ ${1:-} == --portable ]]; then portable=true; shift; fi
 [[ $# -eq 0 ]] || { printf 'Usage: tests/run_all.sh [--portable]\n' >&2; exit 2; }
 quickshell_bin=${QUICKSHELL_BIN:-$(command -v quickshell || command -v qs || true)}
 
+# The full gate lints and runs against the pinned, prepared Omarchy imports
+# (OMARCHY_SHELL_ROOT, set by woodpecker-plugin.sh and with-qml-imports.sh).
+# Omarchy exports OMARCHY_PATH in every desktop session, so it never selects
+# the host shell here. Without prepared imports, run the identical CI gate in
+# its isolated container: an owned headless compositor, never the host desktop.
+shell_root=${OMARCHY_SHELL_ROOT:-}
+if [[ $portable == false && -z $shell_root && ( ${OMABAR_QML_TESTS:-never} == always || ${OMABAR_LIVE_TESTS:-never} == always ) ]]; then
+  # The container never sees the host display, so session and live runs cannot
+  # be delegated; refuse instead of silently dropping the explicit request.
+  # shellcheck disable=SC2016 # the command is printed literally for the user
+  printf 'Session/live App Drawer tests need prepared imports: %s\n' \
+    'bash scripts/with-qml-imports.sh "$OMARCHY_PATH/shell" npm test' >&2
+  exit 2
+fi
+if [[ $portable == false && -z $shell_root ]]; then
+  printf 'No prepared Omarchy imports; running the full gate headless (scripts/test-headless).\n'
+  exec bash "$plugin_dir/scripts/test-headless" plugin
+fi
+
 persistent_shell_inventory() {
   [[ -n $quickshell_bin ]] || return 0
   "$quickshell_bin" list --all 2>/dev/null | awk '
@@ -32,9 +51,7 @@ if [[ $portable == true ]]; then
   printf 'Portable validation passed; Qt, plugin archive, QML runtime, live IPC, and stress checks require the full host gate.\n'
   exit 0
 fi
-omarchy_path=${OMARCHY_PATH:-/home/panda/.local/share/omarchy-overlay}
 qmllint_bin=${QMLLINT:-/usr/lib/qt6/bin/qmllint}
-shell_root=${OMARCHY_SHELL_ROOT:-$omarchy_path/shell}
 qml_import_args=(-I "$shell_root")
 if [[ -n ${QML_TOOLING_IMPORT_ROOT:-} ]]; then
   qml_import_args=(--bare -I "$QML_TOOLING_IMPORT_ROOT" -I "$shell_root" -I . -I /usr/lib/qt6/qml)
@@ -54,10 +71,18 @@ if [[ ${OMARCHY_SKIP_VALIDATE:-0} != 1 ]]; then
   trap - EXIT
 fi
 
-if [[ ${OMABAR_QML_TESTS:-auto} == always ]] ||
-   { [[ ${OMABAR_QML_TESTS:-auto} == auto ]] &&
-     [[ -S "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/wayland-1" ]] &&
-     [[ -w "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/quickshell" ]]; }; then
+# Session harnesses are opt-in only: they attach to the current Wayland session
+# and are visible there. The owned headless runtime suite is the default gate.
+qml_mode=${OMABAR_QML_TESTS:-never}
+live_mode=${OMABAR_LIVE_TESTS:-never}
+for mode in "$qml_mode" "$live_mode"; do
+  case "$mode" in always|never|auto) ;; *) printf 'OMABAR_QML_TESTS and OMABAR_LIVE_TESTS must be always or never.\n' >&2; exit 2 ;; esac
+done
+if [[ $qml_mode == always ]]; then
+  printf 'Running session QML harnesses on the current Wayland display (OMABAR_QML_TESTS=always).\n'
+  [[ -w "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/quickshell" ]] || {
+    printf 'Quickshell runtime directory is not writable.\n' >&2; exit 2;
+  }
   shell_inventory_before=$(persistent_shell_inventory)
   tests/run_qml_runtime.sh
   shell_inventory_after=$(persistent_shell_inventory)
@@ -66,15 +91,14 @@ if [[ ${OMABAR_QML_TESTS:-auto} == always ]] ||
       "$shell_inventory_before" "$shell_inventory_after" >&2
     exit 1
   fi
-elif [[ ${OMABAR_QML_TESTS:-auto} != never ]]; then
-  printf 'Skipping isolated QML runtime tests: no Wayland socket found.\n'
+else
+  printf 'Session QML harnesses skipped; the owned headless runtime runs in scripts/test-headless.\n'
 fi
 
-if [[ ${OMABAR_LIVE_TESTS:-auto} == always ]] ||
-   { [[ ${OMABAR_LIVE_TESTS:-auto} == auto ]] && scripts/verify-live --detect >/dev/null 2>&1; }; then
+if [[ $live_mode == always ]]; then
   scripts/verify-live
-elif [[ ${OMABAR_LIVE_TESTS:-auto} != never ]]; then
-  printf 'Skipping live App Drawer tests: no Quickshell session found.\n'
+else
+  printf 'Live App Drawer tests skipped (set OMABAR_LIVE_TESTS=always to drive the running shell).\n'
 fi
 
 if [[ ${OMABAR_STRESS_TESTS:-never} == always ]]; then tests/verify-stress; fi
