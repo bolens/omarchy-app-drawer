@@ -25,8 +25,10 @@ Quickshell inventory. If rootless Podman reports an invalid pause-process state,
 run `podman system migrate` once.
 
 CI validates against Omarchy v4.0.1. The weekly Woodpecker `compatibility`
-pipeline repeats the portable checks against v4.0.1 and the current `quattro`
-branch. A canary failure reports upstream drift without failing the pipeline.
+pipeline runs the full gate against v4.0.1 and the current `quattro` branch.
+The canary prepares `quattro` without the reviewed source pins
+(`prepare-qml-imports.py --canary`), so it reports real upstream drift; a canary
+failure does not fail the pipeline.
 
 CI also runs ShellCheck, Actionlint, link checks, HTML and XML validation, and a
 Lighthouse accessibility audit. The accessibility score must remain 1.00.
@@ -130,8 +132,9 @@ into an owned temporary directory. It backports the upstream
 [`b83d3df` palette qualification](https://github.com/omacom/omarchy/commit/b83d3df0840504299d3099ebf391eb8110527edd)
 and gives the eleven existing anonymous token objects named component types.
 Every field body and readonly slot is preserved. The installed shell is unchanged.
-Unknown source contents fail preparation; the experimental compatibility canary
-reports that gap rather than silently adapting an unreviewed upstream revision.
+Unknown source contents fail preparation. Only the compatibility canary uses
+`--canary`, which skips the source pins and palette backport, still names the
+token groups, and marks its receipt `"reviewed": false`.
 
 The tooling helper verifies the exact Quickshell/Qt package versions and all 72
 Quickshell import files. Its private metadata copy resolves source-backed core
@@ -220,8 +223,18 @@ boundaries.
 | `devenv.yml` | Native devenv shell | `scripts/woodpecker-devenv.sh` in the pinned Nix image | `ci/woodpecker/pr/devenv` |
 | `compatibility.yml` | Omarchy v4.0.1 and `quattro` canary (cron `compatibility`, manual) | `scripts/woodpecker-compatibility.sh <ref>` | none (scheduled) |
 
-`scripts/test-headless [plugin|repository|site|devenv|compatibility|all]` runs
-these steps locally with the same images, users and network boundaries.
+`scripts/test-headless [PIPELINE|all]` runs these steps locally: it reads each
+step's image, commands, environment, user, network and failure policy from
+`.woodpecker/*.yml` with `scripts/woodpecker-steps.py`, so it cannot drift from
+CI. `all` runs every pipeline that reports on pull requests.
+
+The shared CI files (`test-headless`, the step reader, the compatibility and
+devenv scripts, and QML import preparation) are vendored from
+[bolens/.github `omarchy-plugin/`](https://github.com/bolens/.github/blob/65a002e76991d70133cfa26b27139b1f19c81113/docs/omarchy-plugin-ci.md).
+The repository pipeline fails if a copy differs from the pinned tooling
+revision; change them there, never here. Tagged `.woodpecker` image pins are
+refreshed weekly by the `Woodpecker images` workflow; the qualified
+`omarchy-plugin-ci` image is digest-only and changes only by qualification.
 
 Workflow filenames own status identity; descriptive kebab-case step names group
 checks within each workflow. The new repository group publishes no artifacts or
