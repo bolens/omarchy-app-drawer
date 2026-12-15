@@ -84,10 +84,9 @@ behavior. No release is created by validation CI.
 
 The `devenv` pipeline runs `devenv test` in the pinned Nix image on every pull
 request and push to `main`, returning early when no environment input changed
-so the required status always reports. macOS devenv and the Docker development
-and editor images need macOS or a Docker daemon, which the unprivileged native
-agents lack; the non-required `Development environment (hosted platforms)`
-workflow keeps those. Review native workflow image pins monthly and after
+so the required status always reports. The hosted workflow covers Apple Silicon
+devenv. The protected packaging workflow covers both Docker images.
+Review native workflow image pins monthly and after
 security releases; Dependabot's Dockerfile coverage does not discover
 `.woodpecker/` image references.
 
@@ -247,15 +246,15 @@ The four required Woodpecker checks share two concurrent slots per repository.
 On pull requests, plugin and site steps skip work only for recognized unrelated
 paths. Mixed, missing or invalid file lists run the gate. Repository policy
 always runs. The pinned Harbor layers seed devenv and policy wheels without
-sharing writable directories. GitHub selects the remaining Docker and macOS
-matrix directly by path. Manual runs exercise both platforms.
+sharing writable directories. GitHub selects Apple Silicon checks by path.
 
 ## Native platform qualification
 
-The local-backend workflows use the dedicated Intel mac01 for the pinned
-devenv test and build01 for the editor and development Docker images.
-They run on main pushes. Review builds require an immutable packaging
-promotion. Dispatch macOS on that ref with MAC01_QUALIFY=1. The Docker
-workflow runs on the promotion push. Local container replay covers the
-Docker-backend YAML files only. Keep the hosted matrix during qualification,
-including Apple Silicon coverage. No direct PR event targets a local runner.
+Intel mac01 runs the repository's repo-check script and environment with
+a hash-pinned Darwin 26.05 Nixpkgs input. The locked rolling package set
+and devenv CLI exclude Intel Darwin. GitHub tests the exact locked environment
+on Apple Silicon. Docker builds use the dedicated disposable build01 guest.
+Both native workflows run on main pushes. For review builds, promote a
+reviewed head to its immutable packaging branch. Docker runs on that push.
+Dispatch only macos with MAC01_QUALIFY=1 on the same branch for Intel tests.
+No direct PR event targets a local runner.
