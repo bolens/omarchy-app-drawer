@@ -19,7 +19,7 @@ All notable changes to App Drawer are documented here. The project follows
 
 - The weekly `quattro` compatibility canary now runs the full gate and reports real upstream drift instead of stopping at the reviewed-source check.
 
-- Share CI scripts with the other Omarchy plugins and refresh Woodpecker image pins weekly.
+- Share CI scripts with the other Omarchy plugins and refresh Woodpecker image pins weekly, and fail CI when the committed changelog page falls behind `CHANGELOG.md`.
 
 ### Fixed
 
