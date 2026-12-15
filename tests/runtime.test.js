@@ -210,4 +210,10 @@ assert.doesNotMatch(drawerSettings, /Style\.(?:spacing|radius)\./,
   "settings must use Style.space(), which is available on the supported Omarchy runtime")
 assert.match(legacyBar, /Loader\s*\{\s*active:\s*drawerToggle\.managerOpen[\s\S]*sourceComponent:\s*PopupCard/)
 assert.match(legacyBar, /WidgetDrawerToggle\s*\{\}/, "the legacy UI must remain intact")
+// Omarchy after v4.0.1 removed Ui.ScreenMoveRemap (Hyprland 0.57 moves layer
+// surfaces itself). The bar must load on both, remapping only where the shell does.
+assert.doesNotMatch(legacyBar, /^\s*ScreenMoveRemap\s*\{/m, "no static reference to a type newer shells removed")
+assert.match(legacyBar, /try \{\s*guard = Qt\.createQmlObject\("import qs\.Ui\\nScreenMoveRemap \{ window: parent\.window \}"[\s\S]*?\} catch \(error\) \{\s*guard = null/,
+  "resolve the shell's remap guard at runtime and fall back to none")
+assert.match(legacyBar, /visible: !remapGuard\.remapping/)
 console.log("App Drawer QML and IPC contracts passed")

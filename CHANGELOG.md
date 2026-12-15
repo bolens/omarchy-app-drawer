@@ -23,6 +23,8 @@ All notable changes to App Drawer are documented here. The project follows
 
 ### Fixed
 
+- Load the bar on Omarchy shells newer than v4.0.1, which removed the monitor-move remap; v4.0.1 keeps it.
+
 - Restore maintainer assignment and pull request labels, which GitHub stopped starting for public repositories.
 
 - Keep Pages deployments tied to the current workflow attempt and wait for uploaded artifact metadata.
