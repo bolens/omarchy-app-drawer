@@ -1076,9 +1076,26 @@ Item {
       height: barWindow.inputSuppressed ? 0 : barWindow.height
     }
 
-    ScreenMoveRemap {
+    // Follow the installed shell after a monitor move. Omarchy v4.0.1 remaps the
+    // bar with Ui.ScreenMoveRemap because older Hyprland left layer surfaces at
+    // the old origin; newer shells removed it (Hyprland 0.57 moves the surface
+    // itself, and a remap only blinks). Resolve it at runtime so this bar loads
+    // on both and matches the stock bar on each.
+    Item {
       id: remapGuard
-      window: barWindow
+      readonly property var window: barWindow
+      property var guard: null
+      readonly property bool remapping: guard !== null && guard.remapping === true
+      visible: false
+
+      Component.onCompleted: {
+        try {
+          guard = Qt.createQmlObject("import qs.Ui\nScreenMoveRemap { window: parent.window }",
+            remapGuard, "AppDrawerScreenMoveRemap")
+        } catch (error) {
+          guard = null
+        }
+      }
     }
 
     margins {

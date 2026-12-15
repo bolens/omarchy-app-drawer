@@ -17,7 +17,13 @@ All notable changes to App Drawer are documented here. The project follows
 
 - Validate pull requests and `main` entirely in Woodpecker, including the development environment, Spec Kit and weekly Omarchy compatibility checks.
 
+- The weekly `quattro` compatibility canary now runs the full gate and reports real upstream drift instead of stopping at the reviewed-source check.
+
+- Share CI scripts with the other Omarchy plugins and refresh Woodpecker image pins weekly.
+
 ### Fixed
+
+- Load the bar on Omarchy shells newer than v4.0.1, which removed the monitor-move remap; v4.0.1 keeps it.
 
 - Restore maintainer assignment and pull request labels, which GitHub stopped starting for public repositories.
 
